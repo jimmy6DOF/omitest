@@ -1,0 +1,22 @@
+
+ [
+
+  {
+    "title": "media",
+    "number": "1",
+    "slug": "media",
+    "content": "#### OVERVIEW\nThis is dummy content for the media section. This section demonstrates how external JSON"
+  },
+  {
+    "title": "shameless-plug",
+    "number": "2",
+    "slug": "shameless-plug",
+    "content": "#### OVERVIEW\nThis is dummy content for the shameless-plug section.\n\n#### DETAILS\nPlaceholder conten>"  
+  },
+  {
+    "title": "test-section",
+    "number": "3",
+    "slug": "test-section",
+    "content": "#### OVERVIEW\nThis is a test section to demonstrate that any number of sections can be added to the JSO>"  
+  }
+]
