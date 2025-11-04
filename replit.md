@@ -37,7 +37,8 @@ Arguments:
 3. **Cleaning**: Applies jq filters based on category
 4. **Individual Summaries**: Generates AI summaries for each channel using llm tool
 5. **Master Summary**: Creates a consolidated summary of all channels
-6. **Final Output**: Generates a structured JSON file with all data
+6. **JSON Augmentation**: Uses LLM to generate additional insights from the compiled data
+7. **Final Output**: Generates a structured JSON file with all data and LLM augmentation
 
 ## Configuration
 - The llm tool uses templates stored in YAML files
@@ -45,6 +46,12 @@ Arguments:
 - Summaries use the gemini-flash-latest model with a thinking budget of 2200
 
 ## Recent Changes
+- 2025-11-04: Added LLM augmentation step before final JSON output
+  - New `generate_augmented_json()` function processes the compiled JSON through an LLM
+  - Generates additional insights (highlights, themes, contributors, recommendations)
+  - Merges LLM-generated content with original JSON under 'llmAugmentation' field
+  - Uses dummy prompt that can be customized later
+  - Includes error handling to fall back to original JSON if LLM call fails
 - 2025-11-04: Initial Replit setup completed
   - Installed jq system dependency
   - Installed llm CLI tool via pip

@@ -243,6 +243,85 @@ def create_final_summary():
         print(f"Stderr: {e.stderr}")
         print(f"Stdout: {e.stdout}")
 
+def generate_augmented_json(original_json, args):
+    """
+    Takes the original JSON output and generates additional content via LLM.
+    The LLM response is parsed and merged with the original JSON.
+    """
+    import tempfile
+    
+    # Create a temporary file to hold the JSON for the LLM prompt
+    temp_json_path = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as temp_file:
+            json.dump(original_json, temp_file, indent=4)
+            temp_json_path = temp_file.name
+        
+        print(f"Temporary JSON created at: {temp_json_path}")
+        
+        # DUMMY PROMPT - Replace this with your actual prompt later
+        prompt = """Please analyze the provided Discord summary JSON and generate additional insights.
+        
+Your task:
+1. Review the channel summaries and overall server activity
+2. Generate a JSON object with the following fields:
+   - "highlights": array of 3-5 key highlights from the month
+   - "topContributors": array of top 3-5 most active/mentioned participants
+   - "themes": array of 3-5 major discussion themes
+   - "recommendations": array of 2-3 recommendations for future discussions
+
+Output ONLY valid JSON, no markdown formatting, no explanatory text.
+"""
+        
+        print("Sending JSON to LLM for augmentation...")
+        print(f"Using model: gemini-flash-latest")
+        
+        # Run the LLM command with the JSON as context
+        command = f"llm -m gemini-flash-latest '{prompt}' -a '{temp_json_path}'"
+        
+        result = subprocess.run(command, shell=True, check=True, text=True, capture_output=True)
+        llm_output = result.stdout.strip()
+        
+        print("LLM response received. Parsing...")
+        
+        # Try to parse the LLM output as JSON
+        try:
+            additional_content = json.loads(llm_output)
+            print("Successfully parsed LLM response as JSON")
+            
+            # Merge the additional content with the original JSON
+            augmented_json = original_json.copy()
+            augmented_json['llmAugmentation'] = additional_content
+            
+            print("Successfully merged LLM content with original JSON")
+            return augmented_json
+            
+        except json.JSONDecodeError as e:
+            print(f"Warning: Could not parse LLM output as JSON. Error: {e}")
+            print(f"LLM raw output: {llm_output[:500]}...")
+            print("Proceeding with original JSON only.")
+            return original_json
+        
+    except subprocess.CalledProcessError as e:
+        print(f"--- ERROR during LLM augmentation ---")
+        print(f"Command failed with exit code {e.returncode}")
+        print(f"Stderr: {e.stderr}")
+        print(f"Stdout: {e.stdout}")
+        print("Proceeding with original JSON only.")
+        return original_json
+    
+    except Exception as e:
+        print(f"--- ERROR during JSON augmentation: {e} ---")
+        print("Proceeding with original JSON only.")
+        return original_json
+    
+    finally:
+        # Clean up temporary file
+        if temp_json_path and os.path.exists(temp_json_path):
+            os.remove(temp_json_path)
+            print(f"Temporary file cleaned up")
+
+
 def create_output_json(file_categorization, args):
     """Creates the final JSON output file."""
     print("\n--- Creating Final JSON Output ---")
@@ -359,13 +438,17 @@ def create_output_json(file_categorization, args):
             'content': content
         })
 
-    # 4. Write the output file
+    # 4. Generate additional JSON content via LLM before writing
+    print("\n--- Generating Additional JSON Content via LLM ---")
+    augmented_data = generate_augmented_json(output_data, args)
+    
+    # 5. Write the augmented output file
     output_filename = f"OMI-discosum-{args.before}.json"
     output_path = os.path.join(output_dir, output_filename)
     
     try:
         with open(output_path, 'w') as f:
-            json.dump(output_data, f, indent=4)
+            json.dump(augmented_data, f, indent=4)
         print(f"\nSuccessfully created final JSON file: {output_path}")
     except IOError as e:
         print(f"--- ERROR: Could not write final JSON file. Error: {e} ---")
